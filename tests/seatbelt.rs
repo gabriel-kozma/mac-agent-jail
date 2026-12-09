@@ -1,3 +1,5 @@
+        # zsh keeps here-documents in a temp file named by TMPPREFIX.
+        [[ "$(cat <<< doc)" == doc ]] || fail here-document
 //! Live Seatbelt checks. Compiled on macOS only; `sandbox-exec` is the
 //! thing under test, so these spawn the built binary rather than rendering
 //! a profile and reading it back.
