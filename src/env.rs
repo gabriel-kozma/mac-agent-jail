@@ -157,6 +157,9 @@ pub fn build(input: &Input) -> Result<Vec<(String, String)>, String> {
     env.insert("MAC_AGENT_JAIL".into(), "1".into());
     if let Some(dir) = input.session_dir {
         env.insert("TMPDIR".into(), with_slash(dir));
+        // zsh ignores TMPDIR for heredocs, here-strings and =(...): it
+        // names their temp files from TMPPREFIX, by default /tmp/zsh.
+        env.insert("TMPPREFIX".into(), format!("{}zsh", with_slash(dir)));
     }
     if let Some(dir) = input.zdotdir {
         env.insert("ZDOTDIR".into(), dir.to_string_lossy().into_owned());
@@ -257,6 +260,7 @@ mod tests {
         assert_eq!(env["USER"], "me");
         assert_eq!(env["LC_ALL"], "en_US.UTF-8");
         assert_eq!(env["TMPDIR"], "/private/var/folders/T/s/");
+        assert_eq!(env["TMPPREFIX"], "/private/var/folders/T/s/zsh");
         assert_eq!(env["MAC_AGENT_JAIL"], "1");
         for key in [
             "AWS_SECRET_ACCESS_KEY",
@@ -297,11 +301,16 @@ mod tests {
     #[test]
     fn user_cannot_override_forced_values() {
         let settings = Settings {
-            env: vec!["TMPDIR=/tmp".into(), "MAC_AGENT_JAIL=0".into()],
+            env: vec![
+                "TMPDIR=/tmp".into(),
+                "TMPPREFIX=/tmp/zsh".into(),
+                "MAC_AGENT_JAIL=0".into(),
+            ],
             ..Settings::default()
         };
         let env = run(&settings, None);
         assert_eq!(env["TMPDIR"], "/private/var/folders/T/s/");
+        assert_eq!(env["TMPPREFIX"], "/private/var/folders/T/s/zsh");
         assert_eq!(env["MAC_AGENT_JAIL"], "1");
     }
 
